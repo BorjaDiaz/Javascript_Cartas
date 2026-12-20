@@ -25,6 +25,7 @@
     nota: $('#victoria-nota'),
     campoNombre: $('#campo-nombre'),
     nombre: $('#nombre'),
+    btnOtra: $('#btn-otra'),
     btnGuardar: $('#btn-guardar'),
     dlgRanking: $('#dlg-ranking'),
     pestanas: document.querySelectorAll('.pestana'),
@@ -183,7 +184,7 @@
 
     estado.temporizador = setTimeout(() => {
       ui.dlgVictoria.showModal();
-      (entra ? ui.nombre : ui.btnGuardar.previousElementSibling).focus();
+      (entra ? ui.nombre : ui.btnOtra).focus();
     }, PAUSA_VICTORIA_MS);
   }
 
@@ -294,6 +295,15 @@
   ui.btnNueva.addEventListener('click', () => nuevaPartida());
   ui.btnRanking.addEventListener('click', () => abrirRanking());
   ui.dlgVictoria.addEventListener('close', alCerrarVictoria);
+  /*
+   * Con Enter, el navegador "pulsa" el primer botón de envío del formulario, que es
+   * "Jugar otra vez": se perdería la puntuación sin guardar. Enter en el nombre guarda.
+   */
+  ui.nombre.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter' || evento.isComposing) return;
+    evento.preventDefault();
+    ui.formVictoria.requestSubmit(ui.btnGuardar);
+  });
   ui.pestanas.forEach((p) => p.addEventListener('click', () => seleccionarPestana(p.dataset.nivel)));
   ui.pestanas[0].parentElement.addEventListener('keydown', alTeclearPestanas);
   ui.btnCerrarRanking.addEventListener('click', () => ui.dlgRanking.close());
