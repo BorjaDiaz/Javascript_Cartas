@@ -17,6 +17,19 @@ Abre `index.html` en el navegador. No necesita servidor ni instalación.
 
 Para publicarlo, sirve la carpeta tal cual (por ejemplo con GitHub Pages: *Settings → Pages → Deploy from branch*).
 
+## Desarrollo
+
+El juego no tiene dependencias. Para los tests y los linters hace falta Node 20 o superior:
+
+```
+npm install      # solo herramientas de desarrollo
+npm test         # tests unitarios de la lógica (node --test)
+npm run lint     # ESLint, Stylelint y html-validate
+npm run check    # las dos cosas
+```
+
+Los tests cargan los scripts tal cual, con reloj y almacenamiento simulados, y cubren barajado, reglas de la partida, cronómetro y ranking (incluidos datos guardados corruptos).
+
 ## Estructura
 
 ```
@@ -28,6 +41,7 @@ js/juego.js           Lógica de la partida, sin DOM: barajar, voltear, aciertos
 js/cronometro.js      Cronómetro por marcas de tiempo (preciso aunque la pestaña se pause)
 js/puntuaciones.js    Ranking por nivel en localStorage (top 10)
 js/app.js             Conecta la lógica con la página
+tests/                Tests unitarios
 img/pokemon/          Imágenes de las cartas
 fuentes/              Bricolage Grotesque (.woff2) y su licencia OFL
 Documentacion/        Memoria original del proyecto
