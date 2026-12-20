@@ -33,7 +33,7 @@
   --e5: 1.5rem;
   --e6: 2rem;
   --ancho: 72rem;
-  --giro: 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --giro: 520ms cubic-bezier(0.34, 1.35, 0.5, 1);
 }
 
 *,
@@ -270,6 +270,43 @@ input {
   perspective: 800px;
 }
 
+/*
+ * Reparto: cada hueco parte de la tonga del centro (--dx, --dy, --rot los calcula app.js),
+ * espera su turno (--retraso) y aterriza con un pequeño rebote. Mientras tanto no se puede jugar.
+ */
+.tablero--repartiendo {
+  pointer-events: none;
+}
+
+.tablero--repartiendo .hueco {
+  z-index: var(--capa);
+  animation: repartir 520ms var(--retraso) cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes repartir {
+  0% {
+    translate: var(--dx) var(--dy);
+    rotate: var(--rot);
+    scale: 0.94;
+  }
+
+  55% {
+    scale: 1.07;
+  }
+
+  80% {
+    translate: 0 3px;
+    rotate: 0deg;
+    scale: 1;
+  }
+
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
 /* ---------- Carta ---------- */
 
 .carta {
@@ -351,14 +388,14 @@ input {
 
 .carta__frente img {
   display: block;
-  width: 88%;
+  width: 92%;
   height: auto;
   min-height: 0;
   object-fit: contain;
 }
 
 .carta__nombre {
-  font-size: clamp(0.6rem, 11cqi, 0.85rem);
+  font-size: clamp(0.68rem, 13cqi, 0.95rem);
   font-weight: 600;
   font-stretch: 85%;
   line-height: 1;
@@ -396,8 +433,18 @@ input {
     0 2px 0 rgb(0 0 0 / 0.28);
 }
 
-.carta--fallo {
-  animation: sacudida 320ms 300ms ease-in-out;
+/* Al darle la vuelta, la carta se levanta un poco de la mesa mientras gira */
+.carta:not([data-estado='oculta']),
+.carta.carta--fallo:not([data-estado='oculta']) {
+  animation: levantar 520ms ease-out;
+}
+
+.carta.carta--fallo:not([data-estado='oculta']) {
+  animation: levantar 520ms ease-out, sacudida 320ms 500ms ease-in-out;
+}
+
+@keyframes levantar {
+  40% { scale: 1.09; }
 }
 
 @keyframes encaje {
@@ -407,6 +454,96 @@ input {
 @keyframes sacudida {
   25% { translate: -4px 0; }
   75% { translate: 4px 0; }
+}
+
+/* ---------- Pareja encontrada: +1 ---------- */
+
+.punto {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.punto__texto {
+  grid-area: 1 / 1;
+  padding: 0.12em 0.5em 0.18em;
+  border: 3px solid var(--blanco);
+  border-radius: 999px;
+  background: var(--sol);
+  box-shadow: 0 4px 0 var(--tinta), 0 8px 18px rgb(0 0 0 / 0.35);
+  font-size: var(--tamano, 2rem);
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1;
+  color: var(--tinta);
+  animation: punto-sube 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.punto__anillo {
+  grid-area: 1 / 1;
+  width: calc(var(--tamano, 2rem) * 1.6);
+  aspect-ratio: 1;
+  border: 3px solid var(--sol);
+  border-radius: 50%;
+  animation: punto-anillo 650ms ease-out forwards;
+}
+
+@keyframes punto-sube {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.4;
+  }
+
+  16% {
+    opacity: 1;
+    translate: 0 -8px;
+    scale: 1.4;
+  }
+
+  30% {
+    translate: 0 -16px;
+    scale: 1;
+  }
+
+  65% {
+    opacity: 1;
+    translate: 0 -46px;
+  }
+
+  100% {
+    opacity: 0;
+    translate: 0 -88px;
+    scale: 1;
+  }
+}
+
+@keyframes punto-anillo {
+  0% {
+    opacity: 0.9;
+    scale: 0.3;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
+/* El contador de parejas da un salto cuando suma */
+.dato--salta {
+  display: inline-block;
+  animation: contador-salta 500ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes contador-salta {
+  35% {
+    color: var(--sol);
+    scale: 1.45;
+  }
 }
 
 /* ---------- Pie ---------- */
@@ -656,8 +793,10 @@ input {
     width: 100%;
   }
 
+  /* 64 cartas: con 8 columnas son 8x8 exactos (sin fila huérfana) y el tablero cabe sin scroll */
   .tablero[data-nivel='dificil'] {
-    --cols: 6;
+    --cols: 8;
+    --hueco: 4px;
   }
 
   .ranking td:nth-child(5),
