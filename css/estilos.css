@@ -33,7 +33,7 @@
   --e5: 1.5rem;
   --e6: 2rem;
   --ancho: 72rem;
-  --giro: 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --giro: 520ms cubic-bezier(0.34, 1.35, 0.5, 1);
 }
 
 *,
@@ -270,6 +270,43 @@ input {
   perspective: 800px;
 }
 
+/*
+ * Reparto: cada hueco parte de la tonga del centro (--dx, --dy, --rot los calcula app.js),
+ * espera su turno (--retraso) y aterriza con un pequeño rebote. Mientras tanto no se puede jugar.
+ */
+.tablero--repartiendo {
+  pointer-events: none;
+}
+
+.tablero--repartiendo .hueco {
+  z-index: var(--capa);
+  animation: repartir 520ms var(--retraso) cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes repartir {
+  0% {
+    translate: var(--dx) var(--dy);
+    rotate: var(--rot);
+    scale: 0.94;
+  }
+
+  55% {
+    scale: 1.07;
+  }
+
+  80% {
+    translate: 0 3px;
+    rotate: 0deg;
+    scale: 1;
+  }
+
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
 /* ---------- Carta ---------- */
 
 .carta {
@@ -396,8 +433,18 @@ input {
     0 2px 0 rgb(0 0 0 / 0.28);
 }
 
-.carta--fallo {
-  animation: sacudida 320ms 300ms ease-in-out;
+/* Al darle la vuelta, la carta se levanta un poco de la mesa mientras gira */
+.carta:not([data-estado='oculta']),
+.carta.carta--fallo:not([data-estado='oculta']) {
+  animation: levantar 520ms ease-out;
+}
+
+.carta.carta--fallo:not([data-estado='oculta']) {
+  animation: levantar 520ms ease-out, sacudida 320ms 500ms ease-in-out;
+}
+
+@keyframes levantar {
+  40% { scale: 1.09; }
 }
 
 @keyframes encaje {
