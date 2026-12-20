@@ -1,0 +1,321 @@
+/*
+ * Conecta la lógica (juego.js, cronometro.js, puntuaciones.js) con la página.
+ */
+(function (Parejas) {
+  'use strict';
+
+  const { NIVELES, POKEMON, Partida, Cronometro, Puntuaciones, formatearTiempo } = Parejas;
+  const PAUSA_FALLO_MS = 900;
+  const PAUSA_VICTORIA_MS = 700;
+
+  const $ = (selector) => document.querySelector(selector);
+  const ui = {
+    tablero: $('#tablero'),
+    niveles: document.querySelectorAll('.nivel'),
+    parejas: $('#parejas'),
+    parejasTotal: $('#parejas-total'),
+    intentos: $('#intentos'),
+    tiempo: $('#tiempo'),
+    aviso: $('#aviso'),
+    btnNueva: $('#btn-nueva'),
+    btnRanking: $('#btn-ranking'),
+    dlgVictoria: $('#dlg-victoria'),
+    formVictoria: $('#form-victoria'),
+    resumen: $('#victoria-resumen'),
+    nota: $('#victoria-nota'),
+    campoNombre: $('#campo-nombre'),
+    nombre: $('#nombre'),
+    btnGuardar: $('#btn-guardar'),
+    dlgRanking: $('#dlg-ranking'),
+    pestanas: document.querySelectorAll('.pestana'),
+    tablaRanking: $('#ranking-tabla'),
+    btnBorrarRanking: $('#btn-borrar-ranking'),
+    btnCerrarRanking: $('#btn-cerrar-ranking'),
+  };
+
+  const estado = {
+    nivel: NIVELES.facil,
+    partida: null,
+    temporizador: null,
+    nivelRanking: 'facil',
+    destacado: null,
+  };
+
+  const cronometro = new Cronometro((ms) => {
+    ui.tiempo.textContent = formatearTiempo(ms);
+  });
+
+  /* ---------- Partida ---------- */
+
+  function nuevaPartida(nivelId = estado.nivel.id) {
+    clearTimeout(estado.temporizador);
+    cronometro.reiniciar();
+
+    estado.nivel = NIVELES[nivelId];
+    estado.partida = new Partida(estado.nivel, POKEMON);
+
+    ui.niveles.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.nivel === nivelId)));
+    ui.parejasTotal.textContent = estado.nivel.parejas;
+    pintarTablero();
+    pintarMarcador();
+    avisar('Da la vuelta a una carta para empezar. El reloj arranca solo.');
+  }
+
+  function pintarTablero() {
+    const fragmento = document.createDocumentFragment();
+    estado.partida.cartas.forEach((carta) => {
+      const li = document.createElement('li');
+      li.className = 'hueco';
+      li.innerHTML = `
+        <button type="button" class="carta" data-indice="${carta.indice}" data-estado="oculta">
+          <span class="carta__giro">
+            <span class="carta__cara carta__dorso" aria-hidden="true"></span>
+            <span class="carta__cara carta__frente" aria-hidden="true">
+              <img src="${carta.pokemon.img}" alt="" width="128" height="128" decoding="async">
+              <span class="carta__nombre">${carta.pokemon.nombre}</span>
+            </span>
+          </span>
+        </button>`;
+      fragmento.appendChild(li);
+      etiquetar(li.firstElementChild, carta);
+    });
+    ui.tablero.dataset.nivel = estado.nivel.id;
+    ui.tablero.replaceChildren(fragmento);
+  }
+
+  function pintarCarta(carta, extra) {
+    const boton = ui.tablero.querySelector(`[data-indice="${carta.indice}"]`);
+    boton.dataset.estado = carta.estado;
+    boton.classList.toggle('carta--fallo', extra === 'fallo');
+    etiquetar(boton, carta);
+  }
+
+  function etiquetar(boton, carta) {
+    const n = carta.indice + 1;
+    const textos = {
+      oculta: `Carta ${n}, boca abajo`,
+      visible: `Carta ${n}: ${carta.pokemon.nombre}`,
+      emparejada: `Carta ${n}: ${carta.pokemon.nombre}, emparejada`,
+    };
+    boton.setAttribute('aria-label', textos[carta.estado]);
+    boton.setAttribute('aria-disabled', String(carta.estado === 'emparejada'));
+  }
+
+  function pintarMarcador() {
+    ui.parejas.textContent = estado.partida.parejasEncontradas;
+    ui.intentos.textContent = estado.partida.intentos;
+  }
+
+  /*
+   * Al cerrar un diálogo el navegador devuelve el foco a lo que lo tenía antes.
+   * Si era una carta de la partida anterior, ya no existe y el foco acaba en <body>:
+   * lo llevamos a la primera carta para que con teclado se pueda seguir jugando.
+   */
+  function enfocarTablero() {
+    const primera = ui.tablero.querySelector('.carta');
+    if (primera) primera.focus();
+  }
+
+  function avisar(texto) {
+    ui.aviso.textContent = texto;
+  }
+
+  function alPulsarCarta(evento) {
+    const boton = evento.target.closest('.carta');
+    if (!boton) return;
+
+    const partida = estado.partida;
+    const resultado = partida.voltear(Number(boton.dataset.indice));
+    if (resultado.tipo === 'ignorada') return;
+
+    cronometro.iniciar();
+    const [a, b] = resultado.cartas;
+
+    switch (resultado.tipo) {
+      case 'primera':
+        pintarCarta(a);
+        avisar(`${a.pokemon.nombre}. Busca su pareja.`);
+        break;
+
+      case 'acierto':
+        pintarCarta(a);
+        pintarCarta(b);
+        pintarMarcador();
+        if (partida.terminada) {
+          terminarPartida();
+        } else {
+          const quedan = partida.nivel.parejas - partida.parejasEncontradas;
+          avisar(`Pareja de ${a.pokemon.nombre}. ${quedan === 1 ? 'Queda 1' : `Quedan ${quedan}`}.`);
+        }
+        break;
+
+      case 'fallo':
+        pintarCarta(a, 'fallo');
+        pintarCarta(b, 'fallo');
+        pintarMarcador();
+        avisar(`${a.pokemon.nombre} y ${b.pokemon.nombre} no son pareja.`);
+        estado.temporizador = setTimeout(() => {
+          partida.ocultarFallo().forEach((carta) => pintarCarta(carta));
+        }, PAUSA_FALLO_MS);
+        break;
+    }
+  }
+
+  function terminarPartida() {
+    cronometro.detener();
+    const { partida } = estado;
+    const ms = cronometro.ms;
+    const tiempo = formatearTiempo(ms);
+    avisar(`Tablero completado en ${tiempo} con ${partida.intentos} intentos.`);
+
+    const entra = Puntuaciones.entraria(partida.nivel.id, ms, partida.intentos);
+    ui.resumen.innerHTML = `
+      <span class="resultado__cifra">${tiempo}</span>
+      <span class="resultado__detalle">${partida.nivel.parejas} parejas en ${partida.intentos} intentos, nivel ${partida.nivel.nombre.toLowerCase()}</span>`;
+    ui.nota.textContent = entra
+      ? 'Entras en el ranking de este nivel.'
+      : 'Esta vez no entras en el top 10 de este nivel.';
+    ui.campoNombre.hidden = !entra;
+    ui.nombre.required = entra;
+    ui.btnGuardar.hidden = !entra;
+    ui.nombre.value = Puntuaciones.ultimoNombre;
+    ui.dlgVictoria.dataset.ms = ms;
+
+    estado.temporizador = setTimeout(() => {
+      ui.dlgVictoria.showModal();
+      (entra ? ui.nombre : ui.btnGuardar.previousElementSibling).focus();
+    }, PAUSA_VICTORIA_MS);
+  }
+
+  function alCerrarVictoria() {
+    const accion = ui.dlgVictoria.returnValue;
+    ui.dlgVictoria.returnValue = '';
+    if (accion === 'guardar') {
+      const { partida } = estado;
+      const nombre = ui.nombre.value;
+      Puntuaciones.ultimoNombre = nombre.trim();
+      const guardado = Puntuaciones.guardar(partida.nivel.id, {
+        nombre,
+        ms: Number(ui.dlgVictoria.dataset.ms),
+        intentos: partida.intentos,
+      });
+      nuevaPartida();
+      abrirRanking(partida.nivel.id, guardado && guardado.id);
+    } else if (accion === 'otra') {
+      nuevaPartida();
+      enfocarTablero();
+    }
+    // Con Escape no se hace nada: el tablero terminado se queda a la vista.
+  }
+
+  /* ---------- Ranking ---------- */
+
+  const formatoFecha = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  function abrirRanking(nivelId = estado.nivel.id, destacado = null) {
+    estado.destacado = destacado;
+    seleccionarPestana(nivelId);
+    if (!ui.dlgRanking.open) ui.dlgRanking.showModal();
+  }
+
+  function seleccionarPestana(nivelId, enfocar = false) {
+    estado.nivelRanking = nivelId;
+    ui.pestanas.forEach((p) => {
+      const activa = p.dataset.nivel === nivelId;
+      p.setAttribute('aria-selected', String(activa));
+      p.tabIndex = activa ? 0 : -1;
+      if (activa && enfocar) p.focus();
+    });
+    pintarRanking();
+  }
+
+  function cancelarBorrado() {
+    delete ui.btnBorrarRanking.dataset.confirmar;
+    ui.btnBorrarRanking.textContent = 'Borrar este ranking';
+  }
+
+  function pintarRanking() {
+    cancelarBorrado();
+    const nivel = NIVELES[estado.nivelRanking];
+    const lista = Puntuaciones.listar(nivel.id);
+    ui.btnBorrarRanking.hidden = lista.length === 0;
+
+    if (lista.length === 0) {
+      ui.tablaRanking.innerHTML = `<p class="vacio">Aún no hay partidas en nivel ${nivel.nombre.toLowerCase()}. Completa un tablero y aparecerás aquí.</p>`;
+      return;
+    }
+
+    const tabla = document.createElement('table');
+    tabla.className = 'ranking';
+    tabla.innerHTML = `
+      <caption class="solo-lectores">Mejores tiempos, nivel ${nivel.nombre}</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Nombre</th><th scope="col">Tiempo</th><th scope="col">Intentos</th><th scope="col">Fecha</th></tr></thead>
+      <tbody></tbody>`;
+    const cuerpo = tabla.tBodies[0];
+    lista.forEach((r, i) => {
+      const fila = cuerpo.insertRow();
+      if (r.id === estado.destacado) fila.className = 'ranking__nuevo';
+      [String(i + 1), r.nombre, formatearTiempo(r.ms), String(r.intentos), formatoFecha.format(new Date(r.fecha))]
+        .forEach((texto) => { fila.insertCell().textContent = texto; }); // textContent: el nombre nunca se interpreta como HTML
+    });
+    ui.tablaRanking.replaceChildren(tabla);
+  }
+
+  function alTeclearPestanas(evento) {
+    const orden = [...ui.pestanas].map((p) => p.dataset.nivel);
+    const actual = orden.indexOf(estado.nivelRanking);
+    const destinos = {
+      ArrowRight: (actual + 1) % orden.length,
+      ArrowLeft: (actual - 1 + orden.length) % orden.length,
+      Home: 0,
+      End: orden.length - 1,
+    };
+    if (evento.key in destinos) {
+      evento.preventDefault();
+      seleccionarPestana(orden[destinos[evento.key]], true);
+    }
+  }
+
+  /** Cerrar un diálogo al pulsar fuera de él (en el fondo oscuro). */
+  function cerrarAlPulsarFuera(dialogo) {
+    dialogo.addEventListener('click', (e) => {
+      if (e.target === dialogo) dialogo.close();
+    });
+  }
+
+  /* ---------- Arranque ---------- */
+
+  ui.tablero.addEventListener('click', alPulsarCarta);
+  // El número de parejas de cada nivel sale de NIVELES: así solo se define en un sitio.
+  ui.niveles.forEach((b) => {
+    b.querySelector('.nivel__cantidad').textContent = NIVELES[b.dataset.nivel].parejas;
+    b.addEventListener('click', () => nuevaPartida(b.dataset.nivel));
+  });
+  ui.btnNueva.addEventListener('click', () => nuevaPartida());
+  ui.btnRanking.addEventListener('click', () => abrirRanking());
+  ui.dlgVictoria.addEventListener('close', alCerrarVictoria);
+  ui.pestanas.forEach((p) => p.addEventListener('click', () => seleccionarPestana(p.dataset.nivel)));
+  ui.pestanas[0].parentElement.addEventListener('keydown', alTeclearPestanas);
+  ui.btnCerrarRanking.addEventListener('click', () => ui.dlgRanking.close());
+  // Borrar pide un segundo clic en el mismo botón, sin ventanas del navegador.
+  ui.btnBorrarRanking.addEventListener('click', () => {
+    const nivel = NIVELES[estado.nivelRanking];
+    if (ui.btnBorrarRanking.dataset.confirmar === 'si') {
+      Puntuaciones.borrar(nivel.id);
+      cancelarBorrado();
+      pintarRanking();
+      ui.btnCerrarRanking.focus();
+      return;
+    }
+    ui.btnBorrarRanking.dataset.confirmar = 'si';
+    ui.btnBorrarRanking.textContent = `Pulsa otra vez para borrar el nivel ${nivel.nombre.toLowerCase()}`;
+  });
+  ui.dlgRanking.addEventListener('close', () => {
+    cancelarBorrado();
+    // Abierto con el botón Puntuaciones, el foco ya vuelve a él; tras guardar, el foco se habría perdido.
+    if (document.activeElement === document.body) enfocarTablero();
+  });
+  cerrarAlPulsarFuera(ui.dlgRanking);
+
+  nuevaPartida('facil');
+})(window.Parejas = window.Parejas || {});

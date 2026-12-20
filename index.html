@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parejas Pokémon</title>
+  <meta name="claude:search" content="Juego de memoria de parejas con cartas de Pokémon. Se dan la vuelta dos cartas por turno hasta encontrar todas las parejas, en tres niveles de dificultad, con cronómetro y ranking. Tapete verde petróleo con cartas de dorso amarillo y rojo que giran en 3D. Parecido al clásico Memory o Concentration.">
+  <meta name="description" content="Juego de memoria: da la vuelta a las cartas y encuentra todas las parejas de Pokémon en el menor tiempo.">
+  <meta name="theme-color" content="#1b4654">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fuente.css">
+  <link rel="stylesheet" href="css/estilos.css">
+
+  <script src="js/pokemon.js" defer></script>
+  <script src="js/juego.js" defer></script>
+  <script src="js/cronometro.js" defer></script>
+  <script src="js/puntuaciones.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="cabecera">
+    <h1 class="marca">Parejas</h1>
+
+    <div class="niveles" role="group" aria-label="Dificultad">
+      <button type="button" class="nivel" data-nivel="facil" aria-pressed="true">Fácil <span class="nivel__cantidad"></span></button>
+      <button type="button" class="nivel" data-nivel="media" aria-pressed="false">Media <span class="nivel__cantidad"></span></button>
+      <button type="button" class="nivel" data-nivel="dificil" aria-pressed="false">Difícil <span class="nivel__cantidad"></span></button>
+    </div>
+
+    <button type="button" class="boton boton--texto" id="btn-ranking">Puntuaciones</button>
+  </header>
+
+  <main class="mesa">
+    <section class="marcador" aria-label="Marcador">
+      <dl class="marcador__datos">
+        <div class="dato">
+          <dt>Parejas</dt>
+          <dd><span id="parejas">0</span><span class="dato__total">/<span id="parejas-total"></span></span></dd>
+        </div>
+        <div class="dato">
+          <dt>Intentos</dt>
+          <dd id="intentos">0</dd>
+        </div>
+        <div class="dato dato--tiempo">
+          <dt>Tiempo</dt>
+          <dd><time id="tiempo">00:00.0</time></dd>
+        </div>
+      </dl>
+      <button type="button" class="boton" id="btn-nueva">Nueva partida</button>
+    </section>
+
+    <p class="aviso" id="aviso" role="status" aria-live="polite">Da la vuelta a una carta para empezar. El reloj arranca solo.</p>
+
+    <ul class="tablero" id="tablero" data-nivel="facil" aria-label="Cartas"></ul>
+  </main>
+
+  <footer class="pie">
+    <p>Proyecto de <a href="https://github.com/BorjaDiaz">Borja Díaz</a>. Pokémon y sus imágenes son marcas de Nintendo, Creatures y Game Freak.</p>
+  </footer>
+
+  <!-- Fin de partida -->
+  <dialog class="dialogo" id="dlg-victoria" aria-labelledby="victoria-titulo">
+    <form method="dialog" class="dialogo__cuerpo" id="form-victoria">
+      <h2 class="dialogo__titulo" id="victoria-titulo">Tablero completado</h2>
+      <p class="resultado" id="victoria-resumen"></p>
+      <p class="dialogo__nota" id="victoria-nota"></p>
+
+      <div class="campo" id="campo-nombre">
+        <label for="nombre">Tu nombre para el ranking</label>
+        <input id="nombre" name="nombre" type="text" maxlength="20" autocomplete="nickname" required>
+      </div>
+
+      <div class="dialogo__acciones">
+        <button type="submit" class="boton" value="otra" formnovalidate>Jugar otra vez</button>
+        <button type="submit" class="boton boton--principal" value="guardar" id="btn-guardar">Guardar puntuación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ranking -->
+  <dialog class="dialogo dialogo--ancho" id="dlg-ranking" aria-labelledby="ranking-titulo">
+    <div class="dialogo__cuerpo">
+      <h2 class="dialogo__titulo" id="ranking-titulo">Puntuaciones</h2>
+
+      <div class="pestanas" role="tablist" aria-label="Nivel">
+        <button type="button" role="tab" class="pestana" data-nivel="facil" aria-selected="true" aria-controls="ranking-tabla">Fácil</button>
+        <button type="button" role="tab" class="pestana" data-nivel="media" aria-selected="false" aria-controls="ranking-tabla" tabindex="-1">Media</button>
+        <button type="button" role="tab" class="pestana" data-nivel="dificil" aria-selected="false" aria-controls="ranking-tabla" tabindex="-1">Difícil</button>
+      </div>
+
+      <div id="ranking-tabla" role="tabpanel"></div>
+
+      <div class="dialogo__acciones">
+        <button type="button" class="boton boton--texto" id="btn-borrar-ranking">Borrar este ranking</button>
+        <button type="button" class="boton boton--principal" id="btn-cerrar-ranking">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
