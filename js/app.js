@@ -8,6 +8,7 @@
   const PAUSA_FALLO_MS = 900;
   const PAUSA_VICTORIA_MS = 700;
   const VUELO_CARTA_MS = 520; // debe coincidir con la animación "repartir" de estilos.css
+  const PUNTO_MS = 1100; // debe coincidir con la animación "punto-sube" de estilos.css
   const REPARTO_TOTAL_MS = 1400; // lo que tarda en repartirse el tablero entero, sea cual sea el nivel
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -91,8 +92,8 @@
   }
 
   /*
-   * Las cartas empiezan amontonadas en el centro del tablero y se reparten una a una,
-   * en orden aleatorio, hasta su sitio. Solo se calcula aquí (posiciones y turnos);
+   * Las cartas empiezan amontonadas a la derecha del tablero (si no hay sitio, en su borde derecho)
+   * y se reparten una a una, en orden aleatorio, hasta su sitio. Solo se calcula aquí (posiciones y turnos);
    * el movimiento lo hace la animación "repartir" de estilos.css.
    */
   function repartir() {
@@ -101,7 +102,9 @@
 
     const huecos = [...ui.tablero.children];
     const caja = ui.tablero.getBoundingClientRect();
-    const centroX = caja.left + caja.width / 2;
+    const carta = huecos[0].getBoundingClientRect();
+    const separacion = Math.max(16, carta.width * 0.35);
+    const centroX = Math.min(caja.right + separacion + carta.width / 2, window.innerWidth - carta.width / 2 - 8);
     const centroY = caja.top + caja.height / 2;
     const turnos = barajar(huecos.map((_, i) => i));
     const paso = Math.min(90, Math.max(20, REPARTO_TOTAL_MS / huecos.length));
@@ -109,11 +112,11 @@
 
     huecos.forEach((hueco, i) => {
       const r = hueco.getBoundingClientRect();
-      const dx = centroX - (r.left + r.width / 2) + azar(5);
-      const dy = centroY - (r.top + r.height / 2) + azar(5);
+      const dx = centroX - (r.left + r.width / 2) + azar(4);
+      const dy = centroY - (r.top + r.height / 2) + azar(4);
       hueco.style.setProperty('--dx', `${dx.toFixed(1)}px`);
       hueco.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-      hueco.style.setProperty('--rot', `${azar(9).toFixed(1)}deg`);
+      hueco.style.setProperty('--rot', `${azar(5).toFixed(1)}deg`);
       hueco.style.setProperty('--retraso', `${turnos[i] * paso}ms`);
       hueco.style.setProperty('--capa', huecos.length - turnos[i]); // la primera en salir va arriba de la tonga
     });
@@ -122,6 +125,30 @@
     estado.reparto = setTimeout(() => {
       ui.tablero.classList.remove('tablero--repartiendo');
     }, (huecos.length - 1) * paso + VUELO_CARTA_MS + 80);
+  }
+
+  /*
+   * Al encontrar una pareja sale un "+1" sobre la carta que se acaba de girar, con un anillo que se expande,
+   * y el contador de parejas da un pequeño salto. Es solo decoración: el aviso ya lo anuncia por voz.
+   */
+  function celebrarPareja(carta) {
+    if (sinMovimiento.matches) return;
+
+    const boton = ui.tablero.querySelector(`[data-indice="${carta.indice}"]`);
+    const r = boton.getBoundingClientRect();
+    const punto = document.createElement('div');
+    punto.className = 'punto';
+    punto.setAttribute('aria-hidden', 'true');
+    punto.style.left = `${r.left + r.width / 2}px`;
+    punto.style.top = `${r.top + r.height * 0.1}px`;
+    punto.style.setProperty('--tamano', `${Math.round(Math.min(44, Math.max(20, r.width * 0.42)))}px`);
+    punto.innerHTML = '<span class="punto__anillo"></span><span class="punto__texto">+1</span>';
+    document.body.appendChild(punto);
+    setTimeout(() => punto.remove(), PUNTO_MS + 100);
+
+    ui.parejas.classList.remove('dato--salta');
+    void ui.parejas.offsetWidth; // reinicia la animación aunque se encadenen parejas
+    ui.parejas.classList.add('dato--salta');
   }
 
   function pintarCarta(carta, extra) {
@@ -182,6 +209,7 @@
         pintarCarta(a);
         pintarCarta(b);
         pintarMarcador();
+        celebrarPareja(b);
         if (partida.terminada) {
           terminarPartida();
         } else {

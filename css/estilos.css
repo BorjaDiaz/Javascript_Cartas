@@ -456,6 +456,96 @@ input {
   75% { translate: 4px 0; }
 }
 
+/* ---------- Pareja encontrada: +1 ---------- */
+
+.punto {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.punto__texto {
+  grid-area: 1 / 1;
+  padding: 0.12em 0.5em 0.18em;
+  border: 3px solid var(--blanco);
+  border-radius: 999px;
+  background: var(--sol);
+  box-shadow: 0 4px 0 var(--tinta), 0 8px 18px rgb(0 0 0 / 0.35);
+  font-size: var(--tamano, 2rem);
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1;
+  color: var(--tinta);
+  animation: punto-sube 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.punto__anillo {
+  grid-area: 1 / 1;
+  width: calc(var(--tamano, 2rem) * 1.6);
+  aspect-ratio: 1;
+  border: 3px solid var(--sol);
+  border-radius: 50%;
+  animation: punto-anillo 650ms ease-out forwards;
+}
+
+@keyframes punto-sube {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.4;
+  }
+
+  16% {
+    opacity: 1;
+    translate: 0 -8px;
+    scale: 1.4;
+  }
+
+  30% {
+    translate: 0 -16px;
+    scale: 1;
+  }
+
+  65% {
+    opacity: 1;
+    translate: 0 -46px;
+  }
+
+  100% {
+    opacity: 0;
+    translate: 0 -88px;
+    scale: 1;
+  }
+}
+
+@keyframes punto-anillo {
+  0% {
+    opacity: 0.9;
+    scale: 0.3;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
+/* El contador de parejas da un salto cuando suma */
+.dato--salta {
+  display: inline-block;
+  animation: contador-salta 500ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes contador-salta {
+  35% {
+    color: var(--sol);
+    scale: 1.45;
+  }
+}
+
 /* ---------- Pie ---------- */
 
 .pie {
