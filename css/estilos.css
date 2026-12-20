@@ -351,14 +351,14 @@ input {
 
 .carta__frente img {
   display: block;
-  width: 88%;
+  width: 92%;
   height: auto;
   min-height: 0;
   object-fit: contain;
 }
 
 .carta__nombre {
-  font-size: clamp(0.6rem, 11cqi, 0.85rem);
+  font-size: clamp(0.68rem, 13cqi, 0.95rem);
   font-weight: 600;
   font-stretch: 85%;
   line-height: 1;
@@ -656,8 +656,10 @@ input {
     width: 100%;
   }
 
+  /* 64 cartas: con 8 columnas son 8x8 exactos (sin fila huérfana) y el tablero cabe sin scroll */
   .tablero[data-nivel='dificil'] {
-    --cols: 6;
+    --cols: 8;
+    --hueco: 4px;
   }
 
   .ranking td:nth-child(5),
