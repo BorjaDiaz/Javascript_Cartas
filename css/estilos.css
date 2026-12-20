@@ -1,0 +1,693 @@
+/* ==========================================================================
+   Parejas Pokémon
+   Un tapete de juego: la mesa es sobria y las cartas son las protagonistas.
+   ========================================================================== */
+
+/* La fuente se declara en fuente.css */
+
+:root {
+  /* Color */
+  --tapete: #1b4654;
+  --tapete-oscuro: #12323d;
+  --tapete-claro: #245a6a;
+  --sol: #f2b33d;
+  --tomate: #e04a3a;
+  --tinta: #172a31;
+  --niebla: #b7cdd3;
+  --blanco: #ffffff;
+
+  /* Tipografía: escala 1.25 sobre 1rem */
+  --fuente: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --t-1: 0.8rem;
+  --t0: 1rem;
+  --t1: 1.25rem;
+  --t2: 1.563rem;
+  --t3: 1.953rem;
+  --t5: 3.052rem;
+
+  /* Espacio */
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.5rem;
+  --e6: 2rem;
+  --ancho: 72rem;
+
+  --giro: 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--fuente);
+  font-size: var(--t0);
+  line-height: 1.45;
+  color: var(--blanco);
+  background-color: var(--tapete);
+  /* Fieltro: grano muy fino + algo de luz en el centro de la mesa */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 35%, var(--tapete-claro), var(--tapete) 55%, var(--tapete-oscuro));
+  background-attachment: fixed;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sol);
+  outline-offset: 3px;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Cabecera ---------- */
+
+.cabecera,
+.mesa,
+.pie {
+  width: min(100% - 2 * var(--e4), var(--ancho));
+  margin-inline: auto;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3) var(--e5);
+  padding-block: var(--e5) var(--e3);
+}
+
+.marca {
+  margin: 0 auto 0 0;
+  font-size: var(--t3);
+  font-weight: 800;
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* Selector de nivel: control segmentado */
+.niveles {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.nivel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: var(--e2) var(--e4);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+
+.nivel:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.nivel[aria-pressed='true'] {
+  background: var(--sol);
+  color: var(--tinta);
+}
+
+.nivel__cantidad {
+  font-size: var(--t-1);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+/* Botones */
+.boton {
+  padding: var(--e2) var(--e4);
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.boton:hover {
+  border-color: var(--blanco);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.boton--principal {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.boton--principal:hover {
+  background: var(--tapete);
+  border-color: var(--tapete);
+}
+
+.boton--texto {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.boton--texto:hover {
+  border-color: transparent;
+}
+
+/* ---------- Marcador ---------- */
+
+.mesa {
+  flex: 1;
+}
+
+.marcador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e3) var(--e5);
+  padding-block: var(--e3);
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.marcador__datos {
+  display: flex;
+  gap: var(--e6);
+  margin: 0;
+}
+
+.dato dt {
+  font-size: var(--t-1);
+  color: var(--niebla);
+}
+
+.dato dd {
+  margin: 0;
+  font-size: var(--t2);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dato__total {
+  font-weight: 400;
+  color: var(--niebla);
+}
+
+.aviso {
+  min-height: 1.45em;
+  margin: 0 0 var(--e4);
+  color: var(--niebla);
+}
+
+/* ---------- Tablero ---------- */
+
+.tablero {
+  --cols: 4;
+  --rows: 4;
+  --hueco: clamp(6px, 1.1vw, 14px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--hueco);
+  /* Que el tablero entero quepa en pantalla: las cartas son 4:5 */
+  width: min(100%, calc(var(--cols) * 9.5rem), calc((100svh - 13.5rem) * var(--cols) / var(--rows) * 0.8));
+  margin: 0 auto var(--e6);
+  padding: 0;
+  list-style: none;
+}
+
+.tablero[data-nivel='media'] {
+  --cols: 6;
+  --rows: 6;
+}
+
+.tablero[data-nivel='dificil'] {
+  --cols: 8;
+  --rows: 8;
+}
+
+.hueco {
+  container-type: inline-size;
+  perspective: 800px;
+}
+
+/* ---------- Carta ---------- */
+
+.carta {
+  --radio: clamp(4px, 9cqi, 12px);
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio);
+  background: none;
+  cursor: pointer;
+  transition: translate 150ms ease-out;
+}
+
+.carta__giro {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: var(--radio);
+  transform-style: preserve-3d;
+  transition: transform var(--giro);
+}
+
+.carta:not([data-estado='oculta']) .carta__giro {
+  transform: rotateY(180deg);
+}
+
+.carta__cara {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radio);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 2px 0 rgb(0 0 0 / 0.28),
+    0 6px 14px rgb(0 0 0 / 0.22);
+}
+
+/* Dorso: trama en diagonal, marco blanco y un rombo en el centro */
+.carta__dorso {
+  background-color: var(--sol);
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 5px, rgb(27 70 84 / 0.2) 5px 6px),
+    repeating-linear-gradient(-45deg, transparent 0 5px, rgb(27 70 84 / 0.2) 5px 6px);
+  box-shadow:
+    inset 0 0 0 clamp(3px, 5cqi, 7px) var(--blanco),
+    0 2px 0 rgb(0 0 0 / 0.28),
+    0 6px 14px rgb(0 0 0 / 0.22);
+}
+
+.carta__dorso::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34%;
+  aspect-ratio: 1;
+  border: clamp(2px, 3.5cqi, 5px) solid var(--blanco);
+  border-radius: 3px;
+  background: var(--tomate);
+  translate: -50% -50%;
+  rotate: 45deg;
+}
+
+.carta__frente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqi;
+  padding: 6cqi;
+  background: var(--blanco);
+  color: var(--tinta);
+  transform: rotateY(180deg);
+}
+
+.carta__frente img {
+  display: block;
+  width: 88%;
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.carta__nombre {
+  font-size: clamp(0.6rem, 11cqi, 0.85rem);
+  font-weight: 600;
+  font-stretch: 85%;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Con cartas pequeñas el nombre no cabe: solo la imagen */
+@container (max-width: 76px) {
+  .carta__nombre {
+    display: none;
+  }
+}
+
+/* Estados */
+@media (hover: hover) and (pointer: fine) {
+  .carta[data-estado='oculta']:hover {
+    translate: 0 -3px;
+  }
+}
+
+.carta[data-estado='emparejada'] {
+  cursor: default;
+}
+
+.carta[data-estado='emparejada'] .carta__frente {
+  box-shadow:
+    inset 0 0 0 clamp(2px, 3cqi, 4px) var(--sol),
+    0 1px 0 rgb(0 0 0 / 0.2);
+  animation: encaje 380ms 200ms ease-out backwards;
+}
+
+.carta--fallo .carta__frente {
+  box-shadow:
+    inset 0 0 0 clamp(2px, 3cqi, 4px) var(--tomate),
+    0 2px 0 rgb(0 0 0 / 0.28);
+}
+
+.carta--fallo {
+  animation: sacudida 320ms 300ms ease-in-out;
+}
+
+@keyframes encaje {
+  50% { scale: 1.06; }
+}
+
+@keyframes sacudida {
+  25% { translate: -4px 0; }
+  75% { translate: 4px 0; }
+}
+
+/* ---------- Pie ---------- */
+
+.pie {
+  padding-block: var(--e4) var(--e5);
+  font-size: var(--t-1);
+  color: var(--niebla);
+}
+
+.pie p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.pie a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+/* ---------- Diálogos ---------- */
+
+.dialogo {
+  width: min(100% - 2rem, 26rem);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--blanco);
+  color: var(--tinta);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+.dialogo--ancho {
+  width: min(100% - 2rem, 36rem);
+}
+
+.dialogo::backdrop {
+  background: rgb(10 30 36 / 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.dialogo[open] {
+  animation: aparece 200ms ease-out;
+}
+
+@keyframes aparece {
+  from { opacity: 0; translate: 0 8px; }
+}
+
+.dialogo__cuerpo {
+  padding: var(--e5);
+}
+
+.dialogo__titulo {
+  margin: 0 0 var(--e3);
+  font-size: var(--t1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dialogo__nota {
+  margin: var(--e3) 0 0;
+  color: rgb(23 42 49 / 0.7);
+}
+
+.dialogo .boton {
+  border-color: rgb(23 42 49 / 0.25);
+}
+
+.dialogo .boton:hover {
+  border-color: var(--tinta);
+  background: rgb(23 42 49 / 0.05);
+}
+
+.dialogo .boton--principal {
+  border-color: var(--tinta);
+  background: var(--tinta);
+}
+
+.dialogo .boton--principal:hover {
+  border-color: var(--tapete);
+  background: var(--tapete);
+}
+
+.dialogo .boton--texto,
+.dialogo .boton--texto:hover {
+  border-color: transparent;
+  background: transparent;
+}
+
+.dialogo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--e2);
+  margin-top: var(--e5);
+}
+
+.dialogo__acciones .boton--texto {
+  margin-right: auto;
+  padding-inline: 0;
+}
+
+.resultado {
+  display: grid;
+  gap: var(--e1);
+  margin: 0;
+}
+
+.resultado__cifra {
+  font-size: var(--t5);
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo {
+  display: grid;
+  gap: var(--e1);
+  margin-top: var(--e4);
+}
+
+.campo label {
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+
+.campo input {
+  padding: var(--e2) var(--e3);
+  border: 2px solid rgb(23 42 49 / 0.25);
+  border-radius: 8px;
+  background: var(--blanco);
+}
+
+.campo input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--tinta);
+}
+
+.dialogo :focus-visible {
+  outline-color: var(--tapete);
+}
+
+/* Pestañas del ranking */
+.pestanas {
+  display: flex;
+  gap: var(--e4);
+  margin-bottom: var(--e3);
+  border-bottom: 1px solid rgb(23 42 49 / 0.15);
+}
+
+.pestana {
+  padding: var(--e2) 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-weight: 600;
+  color: rgb(23 42 49 / 0.6);
+  cursor: pointer;
+}
+
+.pestana[aria-selected='true'] {
+  border-bottom-color: var(--sol);
+  color: var(--tinta);
+}
+
+.ranking {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking th {
+  padding: var(--e2);
+  font-size: var(--t-1);
+  font-weight: 600;
+  text-align: left;
+  color: rgb(23 42 49 / 0.6);
+}
+
+.ranking td {
+  padding: var(--e2);
+  border-top: 1px solid rgb(23 42 49 / 0.1);
+}
+
+.ranking td:first-child,
+.ranking th:first-child {
+  width: 2.5ch;
+  padding-left: 0;
+  color: rgb(23 42 49 / 0.6);
+}
+
+.ranking td:nth-child(2) {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ranking td:nth-child(3),
+.ranking th:nth-child(3) {
+  font-weight: 700;
+}
+
+.ranking__nuevo td {
+  background: rgb(242 179 61 / 0.25);
+}
+
+.vacio {
+  margin: var(--e4) 0;
+  color: rgb(23 42 49 / 0.7);
+}
+
+/* ---------- Pantallas pequeñas ---------- */
+
+@media (max-width: 640px) {
+  .cabecera {
+    padding-block: var(--e4) var(--e2);
+  }
+
+  .marca {
+    font-size: var(--t2);
+  }
+
+  .niveles {
+    order: 3;
+    width: 100%;
+  }
+
+  .nivel {
+    flex: 1;
+    justify-content: center;
+    padding-inline: var(--e2);
+  }
+
+  .marcador__datos {
+    gap: var(--e5);
+  }
+
+  .dato dd {
+    font-size: var(--t1);
+  }
+
+  /* En móvil el tablero puede bajar con scroll: prima que las cartas se puedan tocar */
+  .tablero {
+    width: 100%;
+  }
+
+  .tablero[data-nivel='dificil'] {
+    --cols: 6;
+  }
+
+  .ranking td:nth-child(5),
+  .ranking th:nth-child(5) {
+    display: none;
+  }
+}
+
+/* ---------- Menos movimiento ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Sin giro 3D: la cara se cambia sin animación */
+  .carta:not([data-estado='oculta']) .carta__giro {
+    transform: none;
+  }
+
+  .carta__frente {
+    transform: none;
+    visibility: hidden;
+  }
+
+  .carta:not([data-estado='oculta']) .carta__frente {
+    visibility: visible;
+  }
+
+  .carta:not([data-estado='oculta']) .carta__dorso {
+    visibility: hidden;
+  }
+}
