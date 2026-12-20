@@ -106,6 +106,16 @@
     ui.intentos.textContent = estado.partida.intentos;
   }
 
+  /*
+   * Al cerrar un diálogo el navegador devuelve el foco a lo que lo tenía antes.
+   * Si era una carta de la partida anterior, ya no existe y el foco acaba en <body>:
+   * lo llevamos a la primera carta para que con teclado se pueda seguir jugando.
+   */
+  function enfocarTablero() {
+    const primera = ui.tablero.querySelector('.carta');
+    if (primera) primera.focus();
+  }
+
   function avisar(texto) {
     ui.aviso.textContent = texto;
   }
@@ -193,6 +203,7 @@
       abrirRanking(partida.nivel.id, guardado && guardado.id);
     } else if (accion === 'otra') {
       nuevaPartida();
+      enfocarTablero();
     }
     // Con Escape no se hace nada: el tablero terminado se queda a la vista.
   }
@@ -295,7 +306,11 @@
     ui.btnBorrarRanking.dataset.confirmar = 'si';
     ui.btnBorrarRanking.textContent = `Pulsa otra vez para borrar el nivel ${nivel.nombre.toLowerCase()}`;
   });
-  ui.dlgRanking.addEventListener('close', cancelarBorrado);
+  ui.dlgRanking.addEventListener('close', () => {
+    cancelarBorrado();
+    // Abierto con el botón Puntuaciones, el foco ya vuelve a él; tras guardar, el foco se habría perdido.
+    if (document.activeElement === document.body) enfocarTablero();
+  });
   cerrarAlPulsarFuera(ui.dlgRanking);
 
   nuevaPartida('facil');

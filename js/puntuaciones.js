@@ -9,13 +9,35 @@
   const CLAVE_NOMBRE = 'parejas-pokemon:ultimo-nombre';
   const MAXIMO_POR_NIVEL = 10;
 
+  /*
+   * Lo guardado puede venir de otra versión del juego o estar editado a mano.
+   * Un solo registro mal formado (por ejemplo, una fecha inválida) haría fallar el ranking entero,
+   * así que se descarta al leer en lugar de confiar en él.
+   */
+  function esRegistroValido(r) {
+    return r !== null && typeof r === 'object'
+      && typeof r.id === 'string'
+      && typeof r.nombre === 'string'
+      && Number.isFinite(r.ms) && r.ms >= 0
+      && Number.isInteger(r.intentos) && r.intentos >= 0
+      && !Number.isNaN(Date.parse(r.fecha));
+  }
+
+  /** Devuelve siempre un objeto { nivel: [registros válidos] }. */
   function leer() {
+    let datos;
     try {
-      const datos = JSON.parse(localStorage.getItem(CLAVE));
-      return datos && typeof datos === 'object' ? datos : {};
+      datos = JSON.parse(localStorage.getItem(CLAVE));
     } catch {
       return {};
     }
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return {};
+
+    const limpio = {};
+    for (const [nivelId, lista] of Object.entries(datos)) {
+      if (Array.isArray(lista)) limpio[nivelId] = lista.filter(esRegistroValido);
+    }
+    return limpio;
   }
 
   function escribir(datos) {
@@ -34,8 +56,7 @@
 
   const Puntuaciones = {
     listar(nivelId) {
-      const lista = leer()[nivelId];
-      return Array.isArray(lista) ? lista.slice().sort(comparar) : [];
+      return (leer()[nivelId] || []).sort(comparar);
     },
 
     /** Guarda el resultado y devuelve su posición (1..10) o null si no entra en el ranking. */
