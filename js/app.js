@@ -286,7 +286,11 @@
   /* ---------- Arranque ---------- */
 
   ui.tablero.addEventListener('click', alPulsarCarta);
-  ui.niveles.forEach((b) => b.addEventListener('click', () => nuevaPartida(b.dataset.nivel)));
+  // El número de parejas de cada nivel sale de NIVELES: así solo se define en un sitio.
+  ui.niveles.forEach((b) => {
+    b.querySelector('.nivel__cantidad').textContent = NIVELES[b.dataset.nivel].parejas;
+    b.addEventListener('click', () => nuevaPartida(b.dataset.nivel));
+  });
   ui.btnNueva.addEventListener('click', () => nuevaPartida());
   ui.btnRanking.addEventListener('click', () => abrirRanking());
   ui.dlgVictoria.addEventListener('close', alCerrarVictoria);
